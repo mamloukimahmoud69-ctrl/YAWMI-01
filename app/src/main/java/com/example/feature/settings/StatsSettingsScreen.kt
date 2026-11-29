@@ -32,6 +32,7 @@ import com.example.R
 import com.example.core.preferences.AppAppearanceState
 import com.example.core.preferences.AppLanguage
 import com.example.core.preferences.AppThemeMode
+import com.example.ui.components.yawmiScreenBackground
 import com.example.ui.theme.LocalYawmiSemanticColors
 
 @Composable
@@ -44,7 +45,7 @@ fun StatsSettingsScreen(
   val semantic = LocalYawmiSemanticColors.current
 
   LazyColumn(
-    modifier = modifier.fillMaxSize().testTag("screen_stats_settings"),
+    modifier = modifier.fillMaxSize().yawmiScreenBackground().testTag("screen_stats_settings"),
     contentPadding = PaddingValues(20.dp),
     verticalArrangement = Arrangement.spacedBy(16.dp),
     horizontalAlignment = Alignment.CenterHorizontally,

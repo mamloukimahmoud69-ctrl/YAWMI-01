@@ -87,6 +87,7 @@ import com.example.feature.tasks.components.CategoryManagerSheet
 import com.example.feature.tasks.components.TaskEditorSheet
 import com.example.feature.tasks.components.TaskListItemCard
 import com.example.feature.tasks.components.toLocalizedMessage
+import com.example.ui.components.yawmiScreenBackground
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalYawmiSemanticColors
 import java.time.DayOfWeek
@@ -255,7 +256,9 @@ fun CalendarScreen(
     }
   }
 
-  BoxWithConstraints(modifier = modifier.fillMaxSize().testTag("screen_calendar")) {
+  BoxWithConstraints(
+    modifier = modifier.fillMaxSize().yawmiScreenBackground().testTag("screen_calendar")
+  ) {
     val isExpanded = maxWidth >= 840.dp
 
     if (isExpanded) {

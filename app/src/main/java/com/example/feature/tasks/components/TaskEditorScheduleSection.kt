@@ -1,6 +1,5 @@
 package com.example.feature.tasks.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,7 +16,6 @@ import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,12 +28,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -44,7 +45,6 @@ import com.example.core.preferences.AppLanguage
 import com.example.core.time.LocalClock
 import com.example.domain.task.TaskRules
 import com.example.ui.theme.JetBrainsMonoFontFamily
-import com.example.ui.theme.LocalYawmiSemanticColors
 import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -68,9 +68,11 @@ fun TaskEditorScheduleSection(
   modifier: Modifier = Modifier,
 ) {
   val context = LocalContext.current
-  val semantic = LocalYawmiSemanticColors.current
   val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
   val language = if (isRtl) AppLanguage.ARABIC else AppLanguage.ENGLISH
+  val goldAccentColor = taskEditorGoldAccentColor()
+  val goldDividerColor = taskEditorGoldDividerColor()
+  val sectionLabelColor = taskEditorSecondaryLabelColor()
 
   val todayStr =
     remember(localClock) { localClock.currentDate().format(DateTimeFormatter.ISO_LOCAL_DATE) }
@@ -82,8 +84,7 @@ fun TaskEditorScheduleSection(
   val parsedStartDate = remember(scheduledDate) { TaskRules.parseStrictIsoDate(scheduledDate) }
   val parsedStartTime = remember(startTime) { TaskRules.parseStrictTime(startTime) }
   val parsedEndTime = remember(endTime) { TaskRules.parseStrictTime(endTime) }
-  val canToggleNextDay =
-    parsedStartDate != null && parsedStartTime != null && parsedEndTime != null
+  val canToggleNextDay = parsedStartTime != null && parsedEndTime != null
 
   val scheduleWindow =
     remember(scheduledDate, startTime, endTime, spansNextDay, localClock) {
@@ -111,7 +112,7 @@ fun TaskEditorScheduleSection(
     Text(
       text = stringResource(R.string.task_field_schedule_section),
       style = MaterialTheme.typography.labelLarge,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      color = sectionLabelColor,
     )
 
     FlowRow(
@@ -119,25 +120,25 @@ fun TaskEditorScheduleSection(
       horizontalArrangement = Arrangement.spacedBy(8.dp),
       verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-      FilterChip(
+      TaskEditorGoldFilterChip(
         selected = scheduledDate.isBlank(),
         onClick = { onSelectDate("") },
         label = { Text(stringResource(R.string.task_schedule_unscheduled)) },
-        modifier = Modifier.minimumInteractiveComponentSize().testTag("task_date_unscheduled"),
+        modifier = Modifier.testTag("task_date_unscheduled"),
       )
-      FilterChip(
+      TaskEditorGoldFilterChip(
         selected = scheduledDate == todayStr,
         onClick = { onSelectDate(todayStr) },
         label = { Text(stringResource(R.string.task_schedule_today)) },
-        modifier = Modifier.minimumInteractiveComponentSize().testTag("task_date_today"),
+        modifier = Modifier.testTag("task_date_today"),
       )
-      FilterChip(
+      TaskEditorGoldFilterChip(
         selected = scheduledDate == tomorrowStr,
         onClick = { onSelectDate(tomorrowStr) },
         label = { Text(stringResource(R.string.task_schedule_tomorrow)) },
-        modifier = Modifier.minimumInteractiveComponentSize().testTag("task_date_tomorrow"),
+        modifier = Modifier.testTag("task_date_tomorrow"),
       )
-      FilterChip(
+      TaskEditorGoldFilterChip(
         selected = scheduledDate.isNotBlank() && scheduledDate != todayStr && scheduledDate != tomorrowStr,
         onClick = onOpenStartDatePicker,
         leadingIcon = {
@@ -148,42 +149,49 @@ fun TaskEditorScheduleSection(
           )
         },
         label = { Text(stringResource(R.string.task_schedule_pick_date)) },
-        modifier = Modifier.minimumInteractiveComponentSize().testTag("task_date_picker_btn"),
+        modifier = Modifier.testTag("task_date_picker_btn"),
       )
     }
 
+    val scheduleCardShape = MaterialTheme.shapes.medium
+    val hasScheduleError = dateError != null || startTimeError != null || endTimeError != null
     Surface(
-      shape = MaterialTheme.shapes.medium,
-      color = MaterialTheme.colorScheme.surfaceContainerLow,
-      border =
-        BorderStroke(
-          width = 1.dp,
-          color =
-            if (dateError != null || startTimeError != null || endTimeError != null) {
-              MaterialTheme.colorScheme.error
-            } else {
-              semantic.borderSubtle
-            },
-        ),
-      modifier = Modifier.fillMaxWidth(),
+      shape = scheduleCardShape,
+      color = Color.Transparent,
+      border = null,
+      modifier =
+        Modifier.fillMaxWidth()
+          .taskEditorGoldFrame(
+            cornerRadius = 14.dp,
+            shape = scheduleCardShape,
+            isError = hasScheduleError,
+            showCornerGlint = true,
+          ),
     ) {
       Column(
         modifier = Modifier.fillMaxWidth().padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
       ) {
         // Start Date Selector Row
+        val startDateValueText =
+          parsedStartDate?.let { TaskScheduleFormatters.formatDate(it, language) }
+            ?: stringResource(R.string.task_schedule_not_set)
+        val startDateTileShape = MaterialTheme.shapes.small
         Surface(
-          shape = MaterialTheme.shapes.small,
-          color = MaterialTheme.colorScheme.surfaceContainer,
-          border =
-            BorderStroke(
-              1.dp,
-              if (dateError != null) MaterialTheme.colorScheme.error else semantic.borderSubtle,
-            ),
+          shape = startDateTileShape,
+          color = Color.Transparent,
+          border = null,
           modifier =
             Modifier.fillMaxWidth()
               .minimumInteractiveComponentSize()
-              .clickable(onClick = onOpenStartDatePicker)
+              .taskEditorGoldFrame(
+                cornerRadius = 10.dp,
+                shape = startDateTileShape,
+                isError = dateError != null,
+                showCornerGlint = false,
+              )
+              .semantics { stateDescription = startDateValueText }
+              .clickable(role = Role.Button, onClick = onOpenStartDatePicker)
               .testTag("task_start_date_btn"),
         ) {
           Row(
@@ -193,7 +201,9 @@ fun TaskEditorScheduleSection(
             Icon(
               imageVector = Icons.Outlined.Event,
               contentDescription = null,
-              tint = MaterialTheme.colorScheme.primary,
+              tint =
+                if (parsedStartDate != null) goldAccentColor
+                else MaterialTheme.colorScheme.onSurfaceVariant,
               modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(10.dp))
@@ -204,15 +214,15 @@ fun TaskEditorScheduleSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
               Text(
-                text =
-                  parsedStartDate?.let { TaskScheduleFormatters.formatDate(it, language) }
-                    ?: stringResource(R.string.task_schedule_not_set),
+                text = startDateValueText,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
                 color =
                   if (parsedStartDate != null) MaterialTheme.colorScheme.onSurface
                   else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.testTag("task_start_date_value"),
+                modifier =
+                  Modifier.semantics(mergeDescendants = true) {}
+                    .testTag("task_start_date_value"),
               )
             }
             if (scheduledDate.isNotBlank()) {
@@ -339,7 +349,7 @@ fun TaskEditorScheduleSection(
             formattedSchedule.rangeText != null ||
             formattedSchedule.durationText != null
         ) {
-          HorizontalDivider(color = semantic.borderSubtle)
+          HorizontalDivider(color = goldDividerColor)
           Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -370,7 +380,7 @@ fun TaskEditorScheduleSection(
               Text(
                 text = preview,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = goldAccentColor,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.testTag("task_schedule_preview"),
               )
@@ -426,18 +436,21 @@ private fun TimePickerSelectorTile(
   clearTag: String,
   modifier: Modifier = Modifier,
 ) {
-  val semantic = LocalYawmiSemanticColors.current
+  val goldAccentColor = taskEditorGoldAccentColor()
+  val tileShape = MaterialTheme.shapes.small
   Surface(
-    shape = MaterialTheme.shapes.small,
-    color = MaterialTheme.colorScheme.surfaceContainer,
-    border =
-      BorderStroke(
-        width = 1.dp,
-        color = if (isError) MaterialTheme.colorScheme.error else semantic.borderSubtle,
-      ),
+    shape = tileShape,
+    color = Color.Transparent,
+    border = null,
     modifier =
       modifier
         .minimumInteractiveComponentSize()
+        .taskEditorGoldFrame(
+          cornerRadius = 10.dp,
+          shape = tileShape,
+          isError = isError,
+          showCornerGlint = false,
+        )
         .clickable(onClick = onClick)
         .testTag(cardTag),
   ) {
@@ -449,7 +462,7 @@ private fun TimePickerSelectorTile(
         imageVector = Icons.Outlined.Schedule,
         contentDescription = null,
         tint =
-          if (hasValue) MaterialTheme.colorScheme.primary
+          if (hasValue) goldAccentColor
           else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.size(16.dp),
       )

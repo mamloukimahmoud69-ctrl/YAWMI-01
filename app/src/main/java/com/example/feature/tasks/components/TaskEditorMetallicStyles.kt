@@ -1,0 +1,351 @@
+package com.example.feature.tasks.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.TextFieldColors
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected as semanticSelected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.example.ui.theme.GOLD_ANTIQUE
+import com.example.ui.theme.GOLD_BASE
+import com.example.ui.theme.GOLD_BRIGHT
+import com.example.ui.theme.GOLD_CHAMPAGNE
+import com.example.ui.theme.GOLD_INK
+import com.example.ui.theme.LIGHT_GOLD_TEXT
+import com.example.ui.theme.LocalYawmiMetallicPalette
+import com.example.ui.theme.LocalYawmiSemanticColors
+
+@Composable
+internal fun taskEditorGoldAccentColor(): Color {
+  val palette = LocalYawmiMetallicPalette.current
+  return if (palette.isDark) GOLD_CHAMPAGNE else LIGHT_GOLD_TEXT
+}
+
+@Composable
+internal fun taskEditorGoldDividerColor(): Color {
+  val palette = LocalYawmiMetallicPalette.current
+  return if (palette.isDark) GOLD_BASE.copy(alpha = 0.24f) else GOLD_ANTIQUE.copy(alpha = 0.22f)
+}
+
+@Composable
+internal fun taskEditorSecondaryLabelColor(): Color {
+  val palette = LocalYawmiMetallicPalette.current
+  return if (palette.isDark) Color(0xFFDAD4C7) else MaterialTheme.colorScheme.onSurfaceVariant
+}
+
+@Composable
+internal fun taskEditorGoldTextFieldColors(): TextFieldColors {
+  val palette = LocalYawmiMetallicPalette.current
+  val focusedGold = if (palette.isDark) GOLD_BRIGHT else LIGHT_GOLD_TEXT
+  val unfocusedGold =
+    if (palette.isDark) GOLD_BASE.copy(alpha = 0.78f) else GOLD_ANTIQUE.copy(alpha = 0.72f)
+  val focusedLabel = if (palette.isDark) GOLD_CHAMPAGNE else LIGHT_GOLD_TEXT
+  val unfocusedLabel = taskEditorSecondaryLabelColor()
+
+  return OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = Color.Transparent,
+    unfocusedContainerColor = Color.Transparent,
+    errorContainerColor = Color.Transparent,
+    focusedBorderColor = focusedGold,
+    unfocusedBorderColor = unfocusedGold,
+    errorBorderColor = MaterialTheme.colorScheme.error,
+    focusedLabelColor = focusedLabel,
+    unfocusedLabelColor = unfocusedLabel,
+    errorLabelColor = MaterialTheme.colorScheme.error,
+    cursorColor = focusedGold,
+    errorCursorColor = MaterialTheme.colorScheme.error,
+    errorSupportingTextColor = MaterialTheme.colorScheme.error,
+  )
+}
+
+internal fun Modifier.taskEditorGoldFrame(
+  cornerRadius: Dp,
+  shape: Shape,
+  isError: Boolean = false,
+  showCornerGlint: Boolean = true,
+  prominent: Boolean = false,
+): Modifier = composed {
+  val palette = LocalYawmiMetallicPalette.current
+  val layoutDirection = LocalLayoutDirection.current
+  if (isError) {
+    this.clip(shape).border(width = 1.25.dp, color = MaterialTheme.colorScheme.error, shape = shape)
+  } else {
+    this.clip(shape).yawmiGoldBevelFrame(
+      cornerRadius = cornerRadius,
+      isDark = palette.isDark,
+      layoutDirection = layoutDirection,
+      showCornerGlint = showCornerGlint,
+      prominent = prominent,
+    )
+  }
+}
+
+@Composable
+internal fun TaskEditorGoldButton(
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+  content: @Composable RowScope.() -> Unit,
+) {
+  val palette = LocalYawmiMetallicPalette.current
+  val layoutDirection = LocalLayoutDirection.current
+  val interactionSource = remember { MutableInteractionSource() }
+  val isPressed by interactionSource.collectIsPressedAsState()
+  val shape = MaterialTheme.shapes.medium
+  val elevation =
+    when {
+      !enabled -> 0.dp
+      isPressed -> 2.dp
+      else -> 6.dp
+    }
+  val contentColor = if (enabled) GOLD_INK else MaterialTheme.colorScheme.onSurfaceVariant
+
+  Box(
+    contentAlignment = Alignment.Center,
+    modifier =
+      modifier
+        .defaultMinSize(minWidth = ButtonDefaults.MinWidth, minHeight = 48.dp)
+        .minimumInteractiveComponentSize()
+        .shadow(elevation = elevation, shape = shape, clip = false)
+        .clip(shape)
+        .then(
+          if (enabled) {
+            Modifier.yawmi24kGoldFoilSurface(
+              cornerRadius = 14.dp,
+              isDark = palette.isDark,
+              layoutDirection = layoutDirection,
+              isPressed = isPressed,
+              compactTextFriendly = true,
+              showSecondaryGlint = true,
+            )
+          } else {
+            Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, shape)
+              .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+                shape = shape,
+              )
+          }
+        )
+        .clickable(
+          interactionSource = interactionSource,
+          indication = ripple(color = contentColor),
+          enabled = enabled,
+          role = Role.Button,
+          onClick = onClick,
+        )
+        .padding(ButtonDefaults.ContentPadding),
+  ) {
+    CompositionLocalProvider(LocalContentColor provides contentColor) {
+      ProvideTextStyle(
+        value = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+      ) {
+        Row(
+          horizontalArrangement = Arrangement.Center,
+          verticalAlignment = Alignment.CenterVertically,
+          content = content,
+        )
+      }
+    }
+  }
+}
+
+@Composable
+internal fun TaskEditorGoldFramedButton(
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+  content: @Composable RowScope.() -> Unit,
+) {
+  val palette = LocalYawmiMetallicPalette.current
+  val layoutDirection = LocalLayoutDirection.current
+  val interactionSource = remember { MutableInteractionSource() }
+  val isPressed by interactionSource.collectIsPressedAsState()
+  val shape = MaterialTheme.shapes.medium
+  val activeContentColor = if (palette.isDark) GOLD_CHAMPAGNE else LIGHT_GOLD_TEXT
+  val contentColor =
+    if (enabled) activeContentColor else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+
+  Box(
+    contentAlignment = Alignment.Center,
+    modifier =
+      modifier
+        .defaultMinSize(minWidth = ButtonDefaults.MinWidth, minHeight = 48.dp)
+        .minimumInteractiveComponentSize()
+        .clip(shape)
+        .then(
+          if (enabled) {
+            Modifier.yawmiGoldBevelFrame(
+              cornerRadius = 14.dp,
+              isDark = palette.isDark,
+              layoutDirection = layoutDirection,
+              showCornerGlint = true,
+              prominent = false,
+              pressedOverlayAlpha = if (isPressed) 0.12f else 0f,
+            )
+          } else {
+            Modifier.border(
+              width = 1.dp,
+              color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+              shape = shape,
+            )
+          }
+        )
+        .clickable(
+          interactionSource = interactionSource,
+          indication = ripple(color = contentColor),
+          enabled = enabled,
+          role = Role.Button,
+          onClick = onClick,
+        )
+        .padding(ButtonDefaults.ContentPadding),
+  ) {
+    CompositionLocalProvider(LocalContentColor provides contentColor) {
+      ProvideTextStyle(
+        value = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+      ) {
+        Row(
+          horizontalArrangement = Arrangement.Center,
+          verticalAlignment = Alignment.CenterVertically,
+          content = content,
+        )
+      }
+    }
+  }
+}
+
+@Composable
+internal fun TaskEditorGoldFilterChip(
+  selected: Boolean,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+  leadingIcon: (@Composable () -> Unit)? = null,
+  label: @Composable () -> Unit,
+) {
+  val palette = LocalYawmiMetallicPalette.current
+  val semantic = LocalYawmiSemanticColors.current
+  val layoutDirection = LocalLayoutDirection.current
+  val interactionSource = remember { MutableInteractionSource() }
+  val isPressed by interactionSource.collectIsPressedAsState()
+  val isGoldActive = enabled && (selected || isPressed)
+  val shape = MaterialTheme.shapes.small
+
+  val inactiveBorder = if (palette.isDark) Color(0xFF2D271A) else semantic.borderSubtle
+  val inactiveContent = taskEditorSecondaryLabelColor()
+  val contentColor =
+    when {
+      !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+      isGoldActive -> GOLD_INK
+      else -> inactiveContent
+    }
+
+  Row(
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.Center,
+    modifier =
+      modifier
+        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+        .minimumInteractiveComponentSize()
+        .clip(shape)
+        .then(
+          when {
+            isGoldActive ->
+              Modifier.yawmi24kGoldFoilSurface(
+                cornerRadius = 10.dp,
+                isDark = palette.isDark,
+                layoutDirection = layoutDirection,
+                isPressed = isPressed && !selected,
+                compactTextFriendly = true,
+                showSecondaryGlint = true,
+              )
+            !enabled ->
+              Modifier
+                .then(
+                  if (selected) {
+                    Modifier.background(
+                      MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f),
+                      shape,
+                    )
+                  } else {
+                    Modifier
+                  }
+                )
+                .border(
+                  width = 1.dp,
+                  color = inactiveBorder.copy(alpha = 0.45f),
+                  shape = shape,
+                )
+            else -> Modifier.border(width = 1.dp, color = inactiveBorder, shape = shape)
+          }
+        )
+        .semantics { semanticSelected = selected }
+        .clickable(
+          interactionSource = interactionSource,
+          indication = ripple(color = contentColor),
+          enabled = enabled,
+          role = Role.Checkbox,
+          onClick = onClick,
+        )
+        .padding(horizontal = 14.dp, vertical = 10.dp),
+  ) {
+    CompositionLocalProvider(LocalContentColor provides contentColor) {
+      ProvideTextStyle(
+        value =
+          MaterialTheme.typography.labelLarge.copy(
+            fontWeight = if (isGoldActive) FontWeight.Bold else FontWeight.Medium
+          )
+      ) {
+        if (leadingIcon != null) {
+          leadingIcon()
+          Spacer(modifier = Modifier.width(6.dp))
+        } else if (selected) {
+          Icon(
+            imageVector = Icons.Rounded.Check,
+            contentDescription = null,
+            modifier = Modifier.size(16.dp),
+          )
+          Spacer(modifier = Modifier.width(6.dp))
+        }
+        label()
+      }
+    }
+  }
+}

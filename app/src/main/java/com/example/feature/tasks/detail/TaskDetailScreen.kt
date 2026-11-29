@@ -97,6 +97,7 @@ import com.example.feature.tasks.components.CategoryTokens
 import com.example.feature.tasks.components.TaskEditorSheet
 import com.example.feature.tasks.components.labelRes
 import com.example.feature.tasks.components.toLocalizedMessage
+import com.example.ui.components.yawmiScreenBackground
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalYawmiSemanticColors
 import java.time.Instant
@@ -129,6 +130,7 @@ fun TaskDetailScreen(
           categoryUseCases = categoryUseCases,
           taskUseCases = taskUseCases,
           localClock = localClock,
+          taskReminderUseCases = taskReminderUseCases,
         ),
     )
 
@@ -162,7 +164,21 @@ fun TaskDetailScreen(
         is TaskDetailUiEvent.ActionSucceeded -> emitFeedback(context.getString(event.messageRes))
         is TaskDetailUiEvent.PostponeSucceeded ->
           emitFeedback(context.getString(R.string.task_detail_msg_postponed, event.formattedDate))
+        is TaskDetailUiEvent.RecurringTaskCompleted ->
+          emitFeedback(
+            context.getString(R.string.task_detail_msg_completed_recurring, event.nextScheduledDate)
+          )
+        is TaskDetailUiEvent.ReminderSnoozed ->
+          emitFeedback(
+            context.getString(
+              R.string.task_detail_reminder_msg_snoozed,
+              event.triggerDate,
+              event.triggerTime,
+            )
+          )
         is TaskDetailUiEvent.ActionFailed -> emitFeedback(event.error.toLocalizedMessage(context))
+        is TaskDetailUiEvent.ReminderActionFailed ->
+          emitFeedback(event.error.toLocalizedMessage(context))
         TaskDetailUiEvent.Deleted -> {
           emitFeedback(context.getString(R.string.task_detail_msg_deleted))
           onNavigateBack()
@@ -315,8 +331,8 @@ fun TaskDetailScreen(
   }
 
   Scaffold(
-    modifier = modifier.fillMaxSize().testTag("screen_task_detail"),
-    containerColor = MaterialTheme.colorScheme.background,
+    modifier = modifier.fillMaxSize().yawmiScreenBackground().testTag("screen_task_detail"),
+    containerColor = Color.Transparent,
     snackbarHost = {
       if (onShowSnackbar == null) {
         SnackbarHost(hostState = localSnackbarHostState)
@@ -370,7 +386,7 @@ fun TaskDetailScreen(
         },
         colors =
           TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = Color.Transparent,
             titleContentColor = MaterialTheme.colorScheme.onBackground,
           ),
       )
@@ -585,6 +601,41 @@ fun TaskDetailScreen(
               task = task,
               todayDate = state.todayDate,
               isOverdue = state.isOverdue,
+            )
+
+            // 2b. Reminders Management Card
+            if (state.isReminderManagementEnabled) {
+              TaskDetailRemindersCard(
+                task = task,
+                reminders = state.reminders,
+                isMutating = state.isMutating,
+                onAddRelativeReminder = viewModel::addRelativeReminder,
+                onAddExplicitReminder = { triggerTime ->
+                  viewModel.addExplicitReminder(triggerTime = triggerTime)
+                },
+                onSetReminderEnabled = viewModel::setReminderEnabled,
+                onUpdateReminderOffset = viewModel::updateReminderOffset,
+                onUpdateExplicitReminderTime = { reminderId, triggerTime, triggerDate ->
+                  viewModel.updateExplicitReminderTime(
+                    reminderId = reminderId,
+                    triggerTime = triggerTime,
+                    triggerDate = triggerDate,
+                  )
+                },
+                onSnoozeReminder = viewModel::snoozeReminder,
+                onDeleteReminder = viewModel::deleteReminder,
+              )
+            }
+
+            // 2c. Recurrence Management Card
+            TaskDetailRecurrenceCard(
+              task = task,
+              recurrence = state.recurrence,
+              showReopenWarning = state.showReopenRecurrenceWarning,
+              isMutating = state.isMutating,
+              localClock = localClock,
+              onSaveRecurrence = viewModel::saveRecurrence,
+              onRemoveRecurrence = viewModel::removeRecurrence,
             )
 
             // 3. Description & Notes Card

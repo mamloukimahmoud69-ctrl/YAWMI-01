@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.ui.components.yawmiScreenBackground
 import com.example.ui.theme.LocalYawmiSemanticColors
 
 @Composable
@@ -34,7 +35,7 @@ fun FoundationDestinationPlaceholder(
 ) {
   val semantic = LocalYawmiSemanticColors.current
   Box(
-    modifier = modifier.fillMaxSize().padding(20.dp),
+    modifier = modifier.fillMaxSize().yawmiScreenBackground().padding(20.dp),
     contentAlignment = Alignment.Center,
   ) {
     Card(
